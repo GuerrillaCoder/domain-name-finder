@@ -1,0 +1,201 @@
+openapi: 3.0.0
+info:
+  title: Export API
+  version: 1.0.0
+  description: Export domain finding results in various formats
+
+paths:
+  /api/export:
+    post:
+      summary: Export session results
+      description: Export found domains in CSV, JSON, or clipboard format
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - sessionId
+                - format
+              properties:
+                sessionId:
+                  type: string
+                  description: Session to export
+                  example: "sess_clh1234567890"
+                format:
+                  type: string
+                  enum: [csv, json, clipboard]
+                  description: Export format
+                  example: "csv"
+                selectedOnly:
+                  type: boolean
+                  default: false
+                  description: Export only selected domains
+                includeMetadata:
+                  type: boolean
+                  default: true
+                  description: Include price, availability date, etc.
+
+      responses:
+        200:
+          description: Export file generated
+          content:
+            text/csv:
+              schema:
+                type: string
+                example: |
+                  Domain,Available TLDs,Recommended,Price,Found At
+                  technovate,"io,app,tech",io,$35.00,2025-09-27T10:00:00Z
+                  vinylvault,"com,net,store",com,$12.99,2025-09-27T10:01:00Z
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      description:
+                        type: string
+                      createdAt:
+                        type: string
+                        format: date-time
+                  domains:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        baseName:
+                          type: string
+                        availableTlds:
+                          type: array
+                          items:
+                            type: string
+                        recommendedTld:
+                          type: string
+                        prices:
+                          type: object
+                          additionalProperties:
+                            type: number
+                        foundAt:
+                          type: string
+                          format: date-time
+                  exportedAt:
+                    type: string
+                    format: date-time
+            text/plain:
+              schema:
+                type: string
+                description: Clipboard-formatted text
+                example: |
+                  technovate.io (Available)
+                  vinylvault.com (Available)
+                  retrogroove.app (Available)
+
+        400:
+          description: Invalid export parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Invalid format specified"
+
+        404:
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Session not found"
+
+        401:
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
+  /api/export/bulk:
+    post:
+      summary: Export multiple sessions
+      description: Export results from multiple sessions
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - sessionIds
+                - format
+              properties:
+                sessionIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: string
+                  description: Sessions to export
+                format:
+                  type: string
+                  enum: [csv, json, zip]
+                  description: Export format (zip contains individual files)
+                mergeResults:
+                  type: boolean
+                  default: false
+                  description: Merge all results into single file
+
+      responses:
+        200:
+          description: Bulk export generated
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+                description: ZIP archive containing export files
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      type: object
+                  totalDomains:
+                    type: integer
+                  exportedAt:
+                    type: string
+                    format: date-time
+
+        400:
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

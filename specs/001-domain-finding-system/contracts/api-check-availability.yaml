@@ -1,0 +1,109 @@
+openapi: 3.0.0
+info:
+  title: Domain Availability API
+  version: 1.0.0
+  description: Endpoint for checking domain name availability
+
+paths:
+  /api/check-availability:
+    post:
+      summary: Check domain availability
+      description: Checks if domain names are available for registration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - domains
+              properties:
+                domains:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required:
+                      - baseName
+                      - tlds
+                    properties:
+                      baseName:
+                        type: string
+                        pattern: "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+                        description: Domain name without TLD
+                        example: "technovate"
+                      tlds:
+                        type: array
+                        minItems: 1
+                        maxItems: 20
+                        items:
+                          type: string
+                          description: TLD without dot
+                          example: "com"
+                checkMethod:
+                  type: string
+                  enum: [fast, accurate]
+                  default: fast
+                  description: Check method - fast uses DNS, accurate uses WHOIS
+
+      responses:
+        200:
+          description: Availability check results
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: Server-sent events stream of results
+                example: |
+                  data: {"baseName":"technovate","tld":"com","available":false,"checkedAt":"2025-09-27T10:00:00Z","method":"dns"}
+
+                  data: {"baseName":"technovate","tld":"io","available":true,"checkedAt":"2025-09-27T10:00:01Z","method":"dns","price":39.99}
+
+                  data: {"baseName":"vinylvault","tld":"com","available":true,"checkedAt":"2025-09-27T10:00:02Z","method":"dns"}
+
+                  data: {"type":"complete","totalChecked":3,"available":2}
+
+        400:
+          description: Invalid domain names
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Invalid domain name format"
+                  invalidDomains:
+                    type: array
+                    items:
+                      type: string
+                    example: ["bad--domain", "-startwithhyphen"]
+
+        429:
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Too many availability checks"
+                  retryAfter:
+                    type: integer
+                    example: 60
+
+        503:
+          description: Availability service unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Domain checking service temporarily unavailable"
+                  fallbackMethod:
+                    type: string
+                    example: "dns_only"

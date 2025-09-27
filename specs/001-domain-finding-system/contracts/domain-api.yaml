@@ -1,0 +1,425 @@
+openapi: 3.0.0
+info:
+  title: Domain Generation & Checking API
+  version: 1.0.0
+  description: Domain name generation, availability checking, and session management
+
+paths:
+  /api/session:
+    post:
+      summary: Create domain finding session
+      description: Initialize new domain finding session with preferences
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - description
+                - targetCount
+                - selectedTlds
+              properties:
+                description:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                  description: Website or business description
+                  example: "An online marketplace for vintage vinyl records and music memorabilia"
+                targetCount:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  default: 10
+                  description: Number of unique domains to find
+                selectedTlds:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: string
+                    pattern: "^[a-z]{2,10}$"
+                  example: ["com", "net", "io", "app"]
+
+      responses:
+        201:
+          description: Session created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessionId:
+                    type: string
+                    example: "sess_clh1234567890"
+                  userId:
+                    type: string
+                  status:
+                    type: string
+                    enum: [idle, generating, checking, completed, cancelled, error]
+                    example: "idle"
+                  createdAt:
+                    type: string
+                    format: date-time
+
+        400:
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Description too short"
+
+        401:
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Authentication required"
+
+        429:
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Session limit exceeded"
+                  limit:
+                    type: integer
+                    example: 5
+                  resetAt:
+                    type: string
+                    format: date-time
+
+  /api/generate:
+    post:
+      summary: Generate domain suggestions
+      description: AI-powered domain name generation (SSE stream)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - sessionId
+              properties:
+                sessionId:
+                  type: string
+                  description: Active session ID
+                  example: "sess_clh1234567890"
+                batchSize:
+                  type: integer
+                  minimum: 1
+                  maximum: 20
+                  default: 5
+                  description: Suggestions per batch
+                types:
+                  type: array
+                  items:
+                    type: string
+                    enum: [wordplay, latin, association, compound, creative, abbreviation]
+                  description: Generation types to use
+                  default: [wordplay, latin, association, compound, creative]
+
+      responses:
+        200:
+          description: SSE stream of suggestions
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: Server-sent events stream
+                example: |
+                  data: {"type":"suggestion","id":"sug_1","baseName":"vinylvault","generationType":"compound","reasoning":"Combines vinyl with vault suggesting a secure collection","score":88}
+
+                  data: {"type":"suggestion","id":"sug_2","baseName":"retrogroove","generationType":"wordplay","reasoning":"Retro + groove for vintage music","score":85}
+
+                  data: {"type":"batch_complete","count":2,"sessionId":"sess_clh1234567890"}
+
+        401:
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
+        404:
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Session not found or expired"
+
+        429:
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  remaining:
+                    type: integer
+                  resetAt:
+                    type: string
+                    format: date-time
+
+  /api/check-availability:
+    post:
+      summary: Check domain availability
+      description: Real-time domain availability checking (SSE stream)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - sessionId
+                - domains
+              properties:
+                sessionId:
+                  type: string
+                  description: Active session ID
+                domains:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required:
+                      - baseName
+                      - tlds
+                    properties:
+                      baseName:
+                        type: string
+                        pattern: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+                        minLength: 1
+                        maxLength: 63
+                        example: "technovate"
+                      tlds:
+                        type: array
+                        minItems: 1
+                        items:
+                          type: string
+                          example: "com"
+                checkMethod:
+                  type: string
+                  enum: [fast, accurate, cached]
+                  default: fast
+                  description: Checking strategy
+
+      responses:
+        200:
+          description: SSE stream of availability results
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: Server-sent events stream
+                example: |
+                  data: {"baseName":"technovate","tld":"com","available":false,"checkMethod":"dns","responseTime":45}
+
+                  data: {"baseName":"technovate","tld":"io","available":true,"checkMethod":"dns","responseTime":52,"price":35.00,"currency":"USD"}
+
+                  data: {"baseName":"vinylvault","tld":"com","available":true,"checkMethod":"registrar_api","responseTime":320,"price":12.99,"currency":"USD","registrar":"Namecheap"}
+
+                  data: {"type":"check_complete","totalChecked":3,"available":2,"sessionId":"sess_clh1234567890"}
+
+        429:
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  remaining:
+                    type: integer
+
+  /api/session/{sessionId}:
+    get:
+      summary: Get session details
+      description: Retrieve session status and results
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+          description: Session ID
+          example: "sess_clh1234567890"
+
+      responses:
+        200:
+          description: Session details with results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  userId:
+                    type: string
+                  description:
+                    type: string
+                  targetCount:
+                    type: integer
+                  selectedTlds:
+                    type: array
+                    items:
+                      type: string
+                  status:
+                    type: string
+                    enum: [idle, generating, checking, completed, cancelled, error]
+                  foundDomains:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        baseName:
+                          type: string
+                        availableTlds:
+                          type: array
+                          items:
+                            type: string
+                        recommendedTld:
+                          type: string
+                        selected:
+                          type: boolean
+                        foundAt:
+                          type: string
+                          format: date-time
+                  stats:
+                    type: object
+                    properties:
+                      totalGenerated:
+                        type: integer
+                      totalChecked:
+                        type: integer
+                      totalFound:
+                        type: integer
+                      generationAttempts:
+                        type: integer
+                      averageResponseTime:
+                        type: number
+                  createdAt:
+                    type: string
+                    format: date-time
+                  completedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+
+        404:
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
+  /api/history:
+    get:
+      summary: Get user's session history
+      description: Retrieve all sessions for authenticated user
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [completed, cancelled, error, all]
+            default: all
+
+      responses:
+        200:
+          description: Paginated session history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        description:
+                          type: string
+                        targetCount:
+                          type: integer
+                        totalFound:
+                          type: integer
+                        status:
+                          type: string
+                        createdAt:
+                          type: string
+                          format: date-time
+                  pagination:
+                    type: object
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      total:
+                        type: integer
+                      totalPages:
+                        type: integer
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

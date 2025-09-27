@@ -1,0 +1,148 @@
+openapi: 3.0.0
+info:
+  title: Session Management API
+  version: 1.0.0
+  description: Endpoints for managing domain finding sessions
+
+paths:
+  /api/session:
+    post:
+      summary: Create new session
+      description: Initializes a new domain finding session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - description
+                - targetCount
+                - selectedTlds
+              properties:
+                description:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                  description: Website or business description
+                  example: "A platform for learning programming through interactive games"
+                targetCount:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  default: 10
+                  description: Number of unique domains to find
+                selectedTlds:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                  description: TLDs to check for availability
+                  example: ["com", "io", "dev", "app"]
+
+      responses:
+        201:
+          description: Session created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessionId:
+                    type: string
+                    example: "sess_xyz789"
+                  status:
+                    type: string
+                    enum: [idle, generating, checking, completed, error]
+                    example: "idle"
+                  createdAt:
+                    type: string
+                    format: date-time
+                    example: "2025-09-27T10:00:00Z"
+                  expiresAt:
+                    type: string
+                    format: date-time
+                    example: "2025-09-28T10:00:00Z"
+
+        400:
+          description: Invalid session parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "No TLDs selected"
+
+    get:
+      summary: Get session status
+      description: Retrieves current session state and results
+      parameters:
+        - in: query
+          name: sessionId
+          required: true
+          schema:
+            type: string
+          description: Session identifier
+          example: "sess_xyz789"
+
+      responses:
+        200:
+          description: Session details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessionId:
+                    type: string
+                  status:
+                    type: string
+                    enum: [idle, generating, checking, completed, error]
+                  description:
+                    type: string
+                  targetCount:
+                    type: integer
+                  selectedTlds:
+                    type: array
+                    items:
+                      type: string
+                  foundDomains:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        baseName:
+                          type: string
+                        availableTlds:
+                          type: array
+                          items:
+                            type: string
+                        primaryTld:
+                          type: string
+                        foundAt:
+                          type: string
+                          format: date-time
+                  stats:
+                    type: object
+                    properties:
+                      totalGenerated:
+                        type: integer
+                      totalChecked:
+                        type: integer
+                      totalFound:
+                        type: integer
+                      elapsedSeconds:
+                        type: integer
+
+        404:
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Session not found or expired"
