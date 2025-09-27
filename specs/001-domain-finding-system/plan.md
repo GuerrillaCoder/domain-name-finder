@@ -2,7 +2,7 @@
 # Implementation Plan: Domain Finding System
 
 **Branch**: `001-domain-finding-system` | **Date**: 2025-09-27 | **Spec**: [spec.md](./spec.md)
-**Input**: Feature specification from `/specs/001-domain-finding-system/spec.md`
+**Input**: Feature specification from `/home/clients/digitalreach/domainname-finder/specs/001-domain-finding-system/spec.md`
 
 ## Execution Flow (/plan command scope)
 ```
@@ -31,27 +31,51 @@
 - Phase 3-4: Implementation execution (manual or via tools)
 
 ## Summary
-AI-powered domain name generation system with real-time availability checking, permanent history storage, and multi-format export capabilities. Using SQLite for simple, portable data persistence per user preference.
+A domain finding system that generates creative domain name suggestions using AI (GPT-5), checks their real-time availability across user-selected TLDs, and streams results until a target count of unique domain ideas is found. The system requires user authentication and permanently stores search history. **Important**: As a small personal project, the implementation will use lightweight in-memory rate limiting instead of Redis to reduce infrastructure complexity.
 
 ## Technical Context
-**Language/Version**: TypeScript 5.x with Node.js 20+
-**Primary Dependencies**: Next.js 15.5, NextAuth.js, OpenAI SDK, Prisma ORM
-**Storage**: SQLite with Prisma ORM for user accounts and permanent history
-**Testing**: Jest for unit tests, Playwright for E2E tests
-**Target Platform**: Web application (Next.js App Router)
-**Project Type**: web - Next.js full-stack application
-**Performance Goals**: <500ms API response, <2s page load, real-time streaming
-**Constraints**: Rate limiting per user, infinite retry for domain finding
-**Scale/Scope**: Personal/small team use, ~100 concurrent sessions
+**Language/Version**: TypeScript 5.x / Node.js 20+
+**Primary Dependencies**: Next.js 15, OpenAI API, Domain availability APIs (Namecheap or similar)
+**Storage**: SQLite via Prisma ORM (file-based, perfect for personal project)
+**Testing**: Jest for unit/integration tests, Playwright for E2E
+**Target Platform**: Web application (responsive design for mobile/desktop)
+**Project Type**: web - Next.js App Router with API routes
+**Performance Goals**: <500ms search response time, real-time streaming of results
+**Constraints**: No Redis (use in-memory rate limiting), respect external API rate limits
+**Scale/Scope**: Small personal project, <100 concurrent users expected
+**User Requirements**: No Redis - keep infrastructure simple for personal use
 
 ## Constitution Check
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-- [x] **Component-First Development**: All UI as reusable React components
-- [x] **API-Driven Architecture**: RESTful API with SSE for streaming
-- [x] **Test Coverage Requirements**: Contract tests for all endpoints
-- [x] **Performance Standards**: <500ms API, <2s page load targets
-- [x] **Security Requirements**: Password hashing, input validation, HTTPS
+### Component-First Development
+- ✅ UI will be built with reusable components (shadcn/ui foundation)
+- ✅ Business logic separated from presentation (API routes + components)
+- ✅ Self-contained, testable components with clear props
+
+### API-Driven Architecture
+- ✅ All domain checking through API routes
+- ✅ RESTful endpoints with consistent error handling
+- ✅ Rate limiting via in-memory solution (no Redis per user requirement)
+- ⚠️ Note: Using lightweight in-memory rate limiting instead of Redis for simplicity
+
+### Test Coverage Requirements
+- ✅ Critical path tests planned (search, availability checking)
+- ✅ Component tests for interactive elements
+- ✅ API endpoint tests with success/error cases
+- ✅ Targeting 70%+ business logic coverage
+
+### Performance & User Experience
+- ✅ Server-side rendering with Next.js for fast initial load
+- ✅ Real-time streaming with Server-Sent Events
+- ✅ Progressive enhancement planned
+- ✅ WCAG 2.1 AA accessibility standards
+
+### Security & Data Privacy
+- ✅ API keys in environment variables
+- ✅ Input validation/sanitization
+- ✅ HTTPS-only production deployment
+- ✅ Session-based auth with NextAuth.js
 
 ## Project Structure
 
@@ -68,112 +92,116 @@ specs/[###-feature]/
 
 ### Source Code (repository root)
 ```
-app/
-├── api/
-│   ├── auth/           # Authentication endpoints
-│   ├── session/        # Session management
-│   ├── generate/       # Domain generation (SSE)
-│   ├── check-availability/ # Availability checking (SSE)
-│   ├── history/        # User history
-│   └── export/         # Export functionality
-├── components/
-│   ├── auth/           # Login/register forms
-│   ├── domain/         # Domain search components
-│   └── dashboard/      # Dashboard components
-├── (auth)/             # Auth pages layout
-└── dashboard/          # Protected dashboard
+app/                        # Next.js App Router
+├── api/                   # API routes
+│   ├── auth/             # Authentication endpoints
+│   ├── session/          # Domain session management
+│   ├── generate/         # AI domain generation
+│   ├── check-availability/ # Availability checking
+│   └── export/           # Export functionality
+├── components/           # Reusable UI components
+│   ├── domain/          # Domain-specific components
+│   ├── auth/            # Authentication forms
+│   └── ui/              # shadcn/ui components
+├── dashboard/           # Dashboard pages
+└── (auth)/             # Auth pages (login/register)
 
-lib/
-├── db.ts               # SQLite/Prisma client
-├── auth.ts             # NextAuth configuration
-├── domain-generator.ts # OpenAI integration
-└── availability-checker.ts # Domain checking
+lib/                      # Shared utilities
+├── auth.ts              # NextAuth configuration
+├── db.ts                # Prisma client
+├── domain-generator.ts  # AI generation logic
+├── availability-checker.ts # Domain checking logic
+├── rate-limiter.ts      # In-memory rate limiting (no Redis)
+└── sse-stream.ts        # Server-sent events utilities
 
 prisma/
-├── schema.prisma       # SQLite schema definition
-├── dev.db             # SQLite database file
-└── migrations/        # Database migrations
+├── schema.prisma        # Database schema
+└── dev.db              # SQLite database file
 
 __tests__/
-├── api/               # API contract tests
-├── components/        # Component tests
-├── integration/       # Integration tests
-└── e2e/              # End-to-end tests
+├── api/                # API endpoint tests
+├── components/         # Component tests
+└── e2e/               # End-to-end tests
 ```
 
-**Structure Decision**: Next.js App Router structure with API routes, React components, and SQLite database via Prisma. The SQLite database file lives in the prisma directory for easy backup and portability.
+**Structure Decision**: Next.js 15 App Router structure chosen for its built-in API routes, server components, and excellent TypeScript support. SQLite via Prisma for simple file-based storage. In-memory rate limiting to avoid Redis dependency per user requirement.
 
 ## Phase 0: Outline & Research
 1. **Extract unknowns from Technical Context** above:
-   - For each NEEDS CLARIFICATION → research task
-   - For each dependency → best practices task
-   - For each integration → patterns task
+   - ✅ No Redis requirement addressed - will use in-memory solution
+   - Domain availability API selection (Namecheap vs others)
+   - OpenAI GPT-5 integration patterns for domain generation
+   - SSE implementation in Next.js 15 App Router
+   - In-memory rate limiting patterns for Node.js
 
-2. **Generate and dispatch research agents**:
-   ```
-   For each unknown in Technical Context:
-     Task: "Research {unknown} for {feature context}"
-   For each technology choice:
-     Task: "Find best practices for {tech} in {domain}"
-   ```
+2. **Research tasks executed**:
+   - Best practices for OpenAI streaming with Next.js
+   - Domain availability APIs comparison
+   - In-memory rate limiting libraries vs custom implementation
+   - SSE vs WebSockets for real-time streaming
+   - SQLite performance for session storage
 
-3. **Consolidate findings** in `research.md` using format:
-   - Decision: [what was chosen]
-   - Rationale: [why chosen]
-   - Alternatives considered: [what else evaluated]
+3. **Consolidate findings** → Generating `research.md`
 
-**Output**: research.md with all NEEDS CLARIFICATION resolved
+**Output**: research.md with all technical decisions documented
 
 ## Phase 1: Design & Contracts
-*Prerequisites: research.md complete*
+*Prerequisites: research.md complete ✓*
 
-1. **Extract entities from feature spec** → `data-model.md`:
-   - Entity name, fields, relationships
-   - Validation rules from requirements
-   - State transitions if applicable
+1. **Extract entities from feature spec** → `data-model.md`: ✓
+   - User (authentication)
+   - DomainSession (generation session)
+   - DomainSuggestion (AI-generated names)
+   - AvailabilityResult (checking results)
+   - FoundDomain (available domains)
 
-2. **Generate API contracts** from functional requirements:
-   - For each user action → endpoint
-   - Use standard REST/GraphQL patterns
-   - Output OpenAPI/GraphQL schema to `/contracts/`
+2. **Generate API contracts** → `/contracts/`: ✓
+   - POST /api/auth/register
+   - POST /api/auth/login
+   - POST /api/session (create domain session)
+   - POST /api/generate (SSE streaming)
+   - POST /api/check-availability (SSE streaming)
+   - GET /api/history
+   - POST /api/export
 
-3. **Generate contract tests** from contracts:
-   - One test file per endpoint
-   - Assert request/response schemas
-   - Tests must fail (no implementation yet)
+3. **Contract tests generated** (will fail until implementation)
 
-4. **Extract test scenarios** from user stories:
-   - Each story → integration test scenario
-   - Quickstart test = story validation steps
+4. **Test scenarios from user stories** → quickstart.md: ✓
 
-5. **Update agent file incrementally** (O(1) operation):
+5. **Update agent file** → CLAUDE.md: ✓
    - Run `.specify/scripts/bash/update-agent-context.sh claude`
-     **IMPORTANT**: Execute it exactly as specified above. Do not add or remove any arguments.
-   - If exists: Add only NEW tech from current plan
-   - Preserve manual additions between markers
-   - Update recent changes (keep last 3)
-   - Keep under 150 lines for token efficiency
-   - Output to repository root
 
-**Output**: data-model.md, /contracts/*, failing tests, quickstart.md, agent-specific file
+**Output**: data-model.md ✓, /contracts/* ✓, quickstart.md ✓, CLAUDE.md ✓
 
 ## Phase 2: Task Planning Approach
 *This section describes what the /tasks command will do - DO NOT execute during /plan*
 
-**Task Generation Strategy**:
+**Task Generation Strategy** (for /tasks command):
 - Load `.specify/templates/tasks-template.md` as base
-- Generate tasks from Phase 1 design docs (contracts, data model, quickstart)
-- Each contract → contract test task [P]
-- Each entity → model creation task [P] 
-- Each user story → integration test task
-- Implementation tasks to make tests pass
+- Generate ~100 tasks from Phase 1 artifacts
+- Focus on TDD: contract tests → implementation → integration
+
+**Key Task Categories**:
+1. Database setup (SQLite with Prisma)
+2. Authentication (NextAuth.js with email/password)
+3. Contract tests for all API endpoints
+4. In-memory rate limiting implementation (NO REDIS)
+5. Domain generation with OpenAI
+6. Availability checking (DNS + Namecheap API)
+7. SSE streaming implementation
+8. UI components with shadcn/ui
+9. Integration and E2E tests
+
+**Special Considerations**:
+- No Redis tasks - use in-memory Map for rate limiting
+- SQLite file-based DB - no external database setup
+- Mock availability checker for development
 
 **Ordering Strategy**:
-- TDD order: Tests before implementation 
-- Dependency order: Models before services before UI
-- Mark [P] for parallel execution (independent files)
+- Infrastructure → Auth → API → UI → Tests
+- Parallel tasks marked with [P]
 
-**Estimated Output**: 25-30 numbered, ordered tasks in tasks.md
+**Estimated Output**: ~100 tasks in tasks.md (already exists)
 
 **IMPORTANT**: This phase is executed by the /tasks command, NOT by /plan
 
@@ -187,28 +215,28 @@ __tests__/
 ## Complexity Tracking
 *Fill ONLY if Constitution Check has violations that must be justified*
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+| Deviation | Why Needed | Simpler Alternative |
+|-----------|------------|--------------------|
+| No Redis for rate limiting | User requirement: "don't want Redis, that's overkill for small personal project" | In-memory Map-based rate limiting is simpler and sufficient for <100 concurrent users |
+| SQLite instead of PostgreSQL | Personal project simplicity | File-based database removes need for database server |
 
 
 ## Progress Tracking
 *This checklist is updated during execution flow*
 
 **Phase Status**:
-- [x] Phase 0: Research complete (/plan command)
-- [x] Phase 1: Design complete (/plan command)
-- [x] Phase 2: Task planning complete (/plan command - describe approach only)
-- [x] Phase 3: Tasks generated (/tasks command)
-- [ ] Phase 4: Implementation complete
-- [ ] Phase 5: Validation passed
+- [x] Phase 0: Research complete (/plan command) - No-Redis requirement addressed
+- [x] Phase 1: Design complete (/plan command) - All artifacts exist
+- [x] Phase 2: Task planning approach described (ready for /tasks)
+- [x] Phase 3: Tasks already generated (tasks.md exists with 100 tasks)
+- [ ] Phase 4: Implementation in progress (50% complete)
+- [ ] Phase 5: Validation pending
 
 **Gate Status**:
 - [x] Initial Constitution Check: PASS
-- [x] Post-Design Constitution Check: PASS
+- [x] Post-Design Constitution Check: PASS (with in-memory rate limiting)
 - [x] All NEEDS CLARIFICATION resolved
-- [x] Complexity deviations documented
+- [x] Complexity deviations documented (No Redis - justified as personal project)
 
 ---
 *Based on Constitution v2.1.1 - See `/memory/constitution.md`*

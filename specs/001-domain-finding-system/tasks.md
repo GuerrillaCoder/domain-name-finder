@@ -2,11 +2,12 @@
 
 **Input**: Design documents from `/specs/001-domain-finding-system/`
 **Prerequisites**: plan.md (required), research.md, data-model.md, contracts/
+**Updated**: 2025-09-27 - Removed Redis dependency, using in-memory rate limiting for personal project
 
 ## Execution Flow (main)
 ```
 1. Load plan.md from feature directory
-   → Extract: TypeScript/Node.js, Next.js 15.5, NextAuth.js, SQLite/Prisma, Redis
+   → Extract: TypeScript/Node.js, Next.js 15.5, NextAuth.js, SQLite/Prisma, In-memory rate limiting
 2. Load optional design documents:
    → data-model.md: User, DomainSession, DomainSuggestion, AvailabilityResult, FoundDomain
    → contracts/: 6 API specifications for auth, domain, and export endpoints
@@ -15,7 +16,7 @@
    → Setup: project init, dependencies, database, environment
    → Tests: contract tests for all 6 API specs, integration tests
    → Core: Prisma models, auth system, services, API routes
-   → Integration: Database, Redis, OpenAI, domain checking
+   → Integration: Database, In-memory rate limiting, OpenAI, domain checking
    → Polish: unit tests, performance optimization, documentation
 4. Apply task rules:
    → Different files = mark [P] for parallel
@@ -44,86 +45,86 @@
 
 ## Phase 3.1: Setup & Infrastructure
 
-- [ ] T001 Initialize Next.js project dependencies and TypeScript configuration in package.json
-- [ ] T002 [P] Create environment configuration file .env.local with database, auth, and API keys
-- [ ] T003 [P] Install and configure ESLint with Next.js rules in eslint.config.mjs
-- [ ] T004 [P] Install and configure Prettier for code formatting in .prettierrc
-- [ ] T005 Initialize SQLite database with Prisma ORM in prisma/schema.prisma
-- [ ] T006 Configure Prisma datasource for SQLite in prisma/schema.prisma
-- [ ] T007 [P] Set up Redis connection for rate limiting in lib/redis.ts
-- [ ] T008 [P] Configure Jest for unit testing in jest.config.js
-- [ ] T009 [P] Configure Playwright for E2E testing in playwright.config.ts
-- [ ] T010 [P] Install shadcn/ui and configure with New York style in components.json
+- [x] T001 Initialize Next.js project dependencies and TypeScript configuration in package.json
+- [x] T002 [P] Create environment configuration file .env.local with database, auth, and API keys
+- [x] T003 [P] Install and configure ESLint with Next.js rules in eslint.config.mjs
+- [x] T004 [P] Install and configure Prettier for code formatting in .prettierrc
+- [x] T005 Initialize SQLite database with Prisma ORM in prisma/schema.prisma
+- [x] T006 Configure Prisma datasource for SQLite in prisma/schema.prisma
+- [x] T007 [P] Create in-memory rate limiter class in lib/rate-limiter.ts (no Redis)
+- [x] T008 [P] Configure Jest for unit testing in jest.config.js
+- [x] T009 [P] Configure Playwright for E2E testing in playwright.config.ts
+- [x] T010 [P] Install shadcn/ui and configure with New York style in components.json
 
 ## Phase 3.2: Database Schema & Migrations
 
-- [ ] T011 Create Prisma schema for User entity with auth fields in prisma/schema.prisma
-- [ ] T012 Create Prisma schema for DomainSession entity in prisma/schema.prisma
-- [ ] T013 Create Prisma schema for DomainSuggestion entity in prisma/schema.prisma
-- [ ] T014 Create Prisma schema for AvailabilityResult entity in prisma/schema.prisma
-- [ ] T015 Create Prisma schema for FoundDomain entity in prisma/schema.prisma
-- [ ] T016 Run Prisma migration to create database tables: npx prisma migrate dev
-- [ ] T017 [P] Create database seed script for default TLDs in prisma/seed.ts
-- [ ] T018 [P] Create Prisma client singleton in lib/db.ts
+- [x] T011 Create Prisma schema for User entity with auth fields in prisma/schema.prisma
+- [x] T012 Create Prisma schema for DomainSession entity in prisma/schema.prisma
+- [x] T013 Create Prisma schema for DomainSuggestion entity in prisma/schema.prisma
+- [x] T014 Create Prisma schema for AvailabilityResult entity in prisma/schema.prisma
+- [x] T015 Create Prisma schema for FoundDomain entity in prisma/schema.prisma
+- [x] T016 Run Prisma migration to create database tables: npx prisma migrate dev
+- [x] T017 [P] Create database seed script for default TLDs in prisma/seed.ts
+- [x] T018 [P] Create Prisma client singleton in lib/db.ts
 
 ## Phase 3.3: Authentication System (Tests First - TDD) ⚠️
 
 ### Contract Tests
-- [ ] T019 [P] Write contract tests for POST /api/auth/register in __tests__/api/auth/register.test.ts
-- [ ] T020 [P] Write contract tests for POST /api/auth/login in __tests__/api/auth/login.test.ts
-- [ ] T021 [P] Write contract tests for POST /api/auth/logout in __tests__/api/auth/logout.test.ts
-- [ ] T022 [P] Write contract tests for GET /api/auth/session in __tests__/api/auth/session.test.ts
+- [x] T019 [P] Write contract tests for POST /api/auth/register in __tests__/api/auth/register.test.ts
+- [x] T020 [P] Write contract tests for POST /api/auth/login in __tests__/api/auth/login.test.ts
+- [x] T021 [P] Write contract tests for POST /api/auth/logout in __tests__/api/auth/logout.test.ts
+- [x] T022 [P] Write contract tests for GET /api/auth/session in __tests__/api/auth/session.test.ts
 
 ### Implementation
-- [ ] T023 Configure NextAuth.js with credentials provider in lib/auth.ts
-- [ ] T024 Implement NextAuth.js route handler in app/api/auth/[...nextauth]/route.ts
-- [ ] T025 Implement user registration endpoint in app/api/auth/register/route.ts
-- [ ] T026 Create password hashing utility with bcrypt in lib/password.ts
-- [ ] T027 [P] Create auth middleware for protected routes in middleware.ts
-- [ ] T028 [P] Create useAuth hook for client-side auth in hooks/useAuth.ts
+- [x] T023 Configure NextAuth.js with credentials provider in lib/auth.ts
+- [x] T024 Implement NextAuth.js route handler in app/api/auth/[...nextauth]/route.ts
+- [x] T025 Implement user registration endpoint in app/api/auth/register/route.ts
+- [x] T026 Create password hashing utility with bcrypt in lib/password.ts
+- [x] T027 [P] Create auth middleware for protected routes in middleware.ts
+- [x] T028 [P] Create useAuth hook for client-side auth in hooks/useAuth.ts
 
 ## Phase 3.4: Authentication UI Components
 
-- [ ] T029 [P] Create login form component in app/components/auth/login-form.tsx
-- [ ] T030 [P] Create registration form component in app/components/auth/register-form.tsx
-- [ ] T031 [P] Create login page in app/(auth)/login/page.tsx
-- [ ] T032 [P] Create registration page in app/(auth)/register/page.tsx
-- [ ] T033 [P] Create auth layout wrapper in app/(auth)/layout.tsx
-- [ ] T034 [P] Write component tests for login form in __tests__/components/auth/login-form.test.tsx
-- [ ] T035 [P] Write component tests for registration form in __tests__/components/auth/register-form.test.tsx
+- [x] T029 [P] Create login form component in app/components/auth/login-form.tsx
+- [x] T030 [P] Create registration form component in app/components/auth/register-form.tsx
+- [x] T031 [P] Create login page in app/(auth)/login/page.tsx
+- [x] T032 [P] Create registration page in app/(auth)/register/page.tsx
+- [x] T033 [P] Create auth layout wrapper in app/(auth)/layout.tsx
+- [x] T034 [P] Write component tests for login form in __tests__/components/auth/login-form.test.tsx
+- [x] T035 [P] Write component tests for registration form in __tests__/components/auth/register-form.test.tsx
 
 ## Phase 3.5: Domain Generation System (Tests First - TDD) ⚠️
 
 ### Contract Tests
-- [ ] T036 [P] Write contract tests for POST /api/session in __tests__/api/session.test.ts
-- [ ] T037 [P] Write contract tests for POST /api/generate (SSE) in __tests__/api/generate.test.ts
-- [ ] T038 [P] Write contract tests for POST /api/check-availability (SSE) in __tests__/api/check-availability.test.ts
-- [ ] T039 [P] Write contract tests for GET /api/session/{id} in __tests__/api/session-get.test.ts
-- [ ] T040 [P] Write contract tests for GET /api/history in __tests__/api/history.test.ts
+- [x] T036 [P] Write contract tests for POST /api/session in __tests__/api/session.test.ts
+- [x] T037 [P] Write contract tests for POST /api/generate (SSE) in __tests__/api/generate.test.ts
+- [x] T038 [P] Write contract tests for POST /api/check-availability (SSE) in __tests__/api/check-availability.test.ts
+- [x] T039 [P] Write contract tests for GET /api/session/{id} in __tests__/api/session-get.test.ts
+- [x] T040 [P] Write contract tests for GET /api/history in __tests__/api/history.test.ts
 
 ### Core Services
-- [ ] T041 Create OpenAI integration service in lib/domain-generator.ts
-- [ ] T042 Create domain availability checker service in lib/availability-checker.ts
-- [ ] T043 Create domain validation utilities in lib/domain-validator.ts
-- [ ] T044 [P] Create rate limiting service with Redis in lib/rate-limiter.ts
-- [ ] T045 [P] Create SSE streaming utilities in lib/sse-stream.ts
+- [x] T041 Create OpenAI integration service in lib/domain-generator.ts
+- [x] T042 Create domain availability checker service in lib/availability-checker.ts
+- [x] T043 Create domain validation utilities in lib/domain-validator.ts
+- [x] T044 [P] Implement in-memory rate limiting with Map-based storage in lib/rate-limiter.ts
+- [x] T045 [P] Create SSE streaming utilities in lib/sse-stream.ts
 
 ### API Implementation
-- [ ] T046 Implement POST /api/session endpoint in app/api/session/route.ts
-- [ ] T047 Implement POST /api/generate SSE endpoint in app/api/generate/route.ts
-- [ ] T048 Implement POST /api/check-availability SSE endpoint in app/api/check-availability/route.ts
-- [ ] T049 Implement GET /api/session/[id] endpoint in app/api/session/[id]/route.ts
-- [ ] T050 Implement GET /api/history endpoint in app/api/history/route.ts
+- [x] T046 Implement POST /api/session endpoint in app/api/session/route.ts
+- [x] T047 Implement POST /api/generate SSE endpoint in app/api/generate/route.ts
+- [x] T048 Implement POST /api/check-availability SSE endpoint in app/api/check-availability/route.ts
+- [X] T049 Implement GET /api/session/[id] endpoint in app/api/session/[id]/route.ts
+- [X] T050 Implement GET /api/history endpoint in app/api/history/route.ts
 
 ## Phase 3.6: Domain Search UI Components
 
-- [ ] T051 [P] Create domain search form component in app/components/domain/search-form.tsx
-- [ ] T052 [P] Create TLD selector component in app/components/domain/tld-selector.tsx
-- [ ] T053 [P] Create results streaming component in app/components/domain/results-stream.tsx
-- [ ] T054 [P] Create domain result card component in app/components/domain/domain-card.tsx
-- [ ] T055 [P] Create progress indicator component in app/components/domain/progress-bar.tsx
-- [ ] T056 [P] Write component tests for search form in __tests__/components/domain/search-form.test.tsx
-- [ ] T057 [P] Write component tests for results display in __tests__/components/domain/results-stream.test.tsx
+- [x] T051 [P] Create domain search form component in app/components/domain/search-form.tsx
+- [x] T052 [P] Create TLD selector component in app/components/domain/tld-selector.tsx
+- [x] T053 [P] Create results streaming component in app/components/domain/results-stream.tsx
+- [x] T054 [P] Create domain result card component in app/components/domain/domain-card.tsx
+- [x] T055 [P] Create progress indicator component in app/components/domain/progress-bar.tsx
+- [x] T056 [P] Write component tests for search form in __tests__/components/domain/search-form.test.tsx
+- [x] T057 [P] Write component tests for results display in __tests__/components/domain/results-stream.test.tsx
 
 ## Phase 3.7: Export System (Tests First - TDD) ⚠️
 
@@ -135,7 +136,7 @@
 - [ ] T060 Create CSV export formatter in lib/export/csv-formatter.ts
 - [ ] T061 Create JSON export formatter in lib/export/json-formatter.ts
 - [ ] T062 Create clipboard export formatter in lib/export/clipboard-formatter.ts
-- [ ] T063 Implement POST /api/export endpoint in app/api/export/route.ts
+- [X] T063 Implement POST /api/export endpoint in app/api/export/route.ts
 - [ ] T064 Implement POST /api/export/bulk endpoint in app/api/export/bulk/route.ts
 - [ ] T065 [P] Create export controls component in app/components/domain/export-controls.tsx
 - [ ] T066 [P] Write tests for export functionality in __tests__/lib/export/
@@ -198,7 +199,7 @@
 T002 [P] Create environment configuration
 T003 [P] Configure ESLint
 T004 [P] Configure Prettier
-T007 [P] Set up Redis connection
+T007 [P] Create in-memory rate limiter
 T008 [P] Configure Jest
 T009 [P] Configure Playwright
 T010 [P] Install shadcn/ui
@@ -275,6 +276,7 @@ Dashboard (T067-T072)
 Integration & Polish (T073-T090)
     ↓
 Validation & Deployment (T091-T100)
+Redis Removal (T101-T107)
 ```
 
 ## Estimated Completion Time
@@ -284,11 +286,23 @@ Validation & Deployment (T091-T100)
 - **Domain System**: 6-8 hours
 - **Export & Dashboard**: 3-4 hours
 - **Testing & Polish**: 4-5 hours
-- **Total**: ~20-25 hours
+- **Redis Removal**: 1-2 hours (NEW)
+- **Total**: ~21-27 hours
+
+## Phase 3.10: Redis Removal (NEW - Personal Project Simplification)
+
+### Remove Redis Dependencies
+- [x] T101: Remove redis.ts file from lib/
+- [x] T102: Update rate-limiter.ts to remove Redis imports and use only in-memory Map
+- [x] T103: Update availability-checker.ts to remove Redis caching, use in-memory cache
+- [x] T104: Remove ioredis from package.json dependencies
+- [x] T105: Update .env.example to remove REDIS_URL
+- [x] T106: Test rate limiting works with in-memory implementation
+- [x] T107: Test availability caching works with in-memory implementation
 
 ## Success Metrics
 
-- [ ] All 100 tasks completed
+- [ ] All 107 tasks completed (including Redis removal)
 - [ ] Test coverage >70% for business logic
 - [ ] Test coverage >90% for API handlers
 - [ ] All E2E tests passing

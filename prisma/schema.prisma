@@ -1,0 +1,122 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// User entity with authentication fields
+model User {
+  id            String           @id @default(cuid())
+  email         String           @unique
+  passwordHash  String
+  name          String?
+  role          String           @default("free") // free, premium, admin
+  rateLimit     String           @default("{}") // JSON stored as string in SQLite
+  emailVerified DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  sessions      DomainSession[]
+
+  @@map("users")
+}
+
+// Domain finding session
+model DomainSession {
+  id            String               @id @default(cuid())
+  userId        String
+  user          User                 @relation(fields: [userId], references: [id])
+  description   String
+  targetCount   Int
+  selectedTlds  String               // JSON array stored as string in SQLite
+  status        String               @default("idle") // idle, generating, checking, completed, cancelled, error
+  stats         String               @default("{}") // JSON stored as string
+  createdAt     DateTime             @default(now())
+  completedAt   DateTime?
+  suggestions   DomainSuggestion[]
+  foundDomains  FoundDomain[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("domain_sessions")
+}
+
+// Generated domain name suggestion
+model DomainSuggestion {
+  id                String              @id @default(cuid())
+  sessionId         String
+  session           DomainSession       @relation(fields: [sessionId], references: [id])
+  baseName          String
+  generationType    String              // wordplay, latin, association, compound, creative, abbreviation
+  reasoning         String
+  score             Int
+  createdAt         DateTime            @default(now())
+  availabilityResults AvailabilityResult[]
+  foundDomains      FoundDomain[]
+
+  @@index([sessionId])
+  @@index([baseName])
+  @@map("domain_suggestions")
+}
+
+// Domain availability check result
+model AvailabilityResult {
+  id            String           @id @default(cuid())
+  suggestionId  String
+  suggestion    DomainSuggestion @relation(fields: [suggestionId], references: [id])
+  tld           String
+  fullDomain    String
+  available     Boolean
+  checkMethod   String           // dns, whois, registrar_api, cached
+  price         Float?
+  currency      String?
+  registrar     String?
+  checkedAt     DateTime         @default(now())
+  responseTime  Int              // milliseconds
+  error         String?
+
+  @@index([suggestionId])
+  @@index([fullDomain])
+  @@map("availability_results")
+}
+
+// Successfully found available domain
+model FoundDomain {
+  id             String           @id @default(cuid())
+  sessionId      String
+  session        DomainSession    @relation(fields: [sessionId], references: [id])
+  suggestionId   String
+  suggestion     DomainSuggestion @relation(fields: [suggestionId], references: [id])
+  availableTlds  String           // JSON array stored as string
+  recommendedTld String
+  selected       Boolean          @default(false)
+  exportedAt     DateTime?
+  foundAt        DateTime         @default(now())
+  notes          String?
+
+  @@index([sessionId])
+  @@index([selected])
+  @@map("found_domains")
+}
+
+// TLD configuration
+model TldOption {
+  id            String   @id @default(cuid())
+  tld           String   @unique
+  displayName   String
+  category      String   // generic, country, new_gtld, specialty, regional
+  popularity    Int
+  averagePrice  Float
+  enabled       Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([enabled])
+  @@map("tld_options")
+}

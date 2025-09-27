@@ -5,7 +5,7 @@
 **Branch**: `001-domain-finding-system`
 
 ## Executive Summary
-Research findings for implementing an authenticated domain name generation system with permanent history storage, using Next.js 15, NextAuth.js for authentication, OpenAI for generation, and PostgreSQL for data persistence.
+Research findings for implementing an authenticated domain name generation system with permanent history storage, using Next.js 15, NextAuth.js for authentication, OpenAI for generation, and SQLite for data persistence. **Important update**: Per user requirement, this is a small personal project - no Redis or external databases will be used.
 
 ## Key Decisions
 
@@ -25,19 +25,21 @@ Research findings for implementing an authenticated domain name generation syste
 - Supabase Auth: Locks into their ecosystem
 
 ### 2. Database & ORM
-**Decision**: PostgreSQL with Prisma ORM
+**Decision**: SQLite with Prisma ORM
 **Rationale**:
-- PostgreSQL for reliable permanent storage (per clarification)
+- SQLite perfect for personal project (user: "this is just a small personal project")
+- File-based database, no server required
 - Prisma provides type-safe database access
 - Excellent Next.js integration
-- Built-in migrations and schema management
 - Supports user accounts and history requirements
+- Can handle hundreds of concurrent users easily
+- Simple backup (just copy the .db file)
 
 **Alternatives Considered**:
-- MongoDB: Less suitable for relational data
-- SQLite: Not suitable for production multi-user
-- Raw SQL: Loss of type safety and productivity
-- Drizzle ORM: Less mature than Prisma
+- PostgreSQL: Overkill for personal project, requires server
+- MongoDB: External dependency, not needed
+- MySQL: Unnecessary complexity for personal use
+- JSON files: Not suitable for concurrent access
 
 ### 3. AI Generation Provider
 **Decision**: OpenAI GPT-4-turbo with structured outputs
@@ -113,20 +115,30 @@ export async function POST(req: Request) {
 }
 ```
 
-### 6. Rate Limiting Architecture
-**Decision**: Redis-based with configurable per-user limits
+### 6. Rate Limiting Architecture (No Redis)
+**Decision**: In-memory rate limiting with Map-based storage
 **Rationale**:
-- Redis for distributed rate limiting
-- Per-user configurable limits (per clarification)
-- Sliding window algorithm for fairness
-- Graceful degradation on external API limits
+- User requirement: "dont want to use redis, thats overkill"
+- Personal project scale doesn't need distributed rate limiting
+- Simple Map-based implementation sufficient for <100 users
+- No external dependencies
+- Resets on server restart (acceptable for personal use)
 
-**Configuration**:
+**Implementation**:
 ```typescript
-rateLimits: {
-  default: { generation: 60, availability: 200 }, // per minute
-  premium: { generation: 300, availability: 1000 },
-  admin: { generation: Infinity, availability: Infinity }
+class InMemoryRateLimiter {
+  private requests = new Map<string, number[]>();
+
+  isAllowed(userId: string, limit: number, windowMs: number): boolean {
+    const now = Date.now();
+    const userReqs = this.requests.get(userId) || [];
+    const valid = userReqs.filter(t => now - t < windowMs);
+
+    if (valid.length >= limit) return false;
+    valid.push(now);
+    this.requests.set(userId, valid);
+    return true;
+  }
 }
 ```
 
@@ -223,7 +235,7 @@ NEXTAUTH_URL="http://localhost:3000"
 OPENAI_API_KEY="..."
 NAMECHEAP_API_KEY="..."
 NAMECHEAP_API_USER="..."
-REDIS_URL="redis://..."
+# NO REDIS NEEDED - Using in-memory rate limiting
 ```
 
 ## Performance Targets
@@ -285,7 +297,7 @@ headers: {
 ### Infrastructure
 - Vercel for Next.js hosting
 - Neon or Supabase for PostgreSQL
-- Upstash for Redis
+- No external Redis (using in-memory)
 - Environment-based configuration
 
 ### Monitoring
