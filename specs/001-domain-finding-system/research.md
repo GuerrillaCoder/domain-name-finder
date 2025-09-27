@@ -175,12 +175,17 @@ retryDelay = Math.min(
 
 ### Database Schema
 ```prisma
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
 model User {
   id            String    @id @default(cuid())
   email         String    @unique
   passwordHash  String
   name          String?
-  rateLimit     Json      @default('{}')
+  rateLimit     String    @default('{}') // JSON stored as string in SQLite
   createdAt     DateTime  @default(now())
   sessions      Session[]
 }
@@ -191,8 +196,8 @@ model Session {
   user          User      @relation(fields: [userId], references: [id])
   description   String
   targetCount   Int
-  selectedTlds  String[]
-  foundDomains  Json[]
+  selectedTlds  String    // JSON array stored as string in SQLite
+  foundDomains  String    // JSON array stored as string in SQLite
   status        String
   createdAt     DateTime  @default(now())
   completedAt   DateTime?

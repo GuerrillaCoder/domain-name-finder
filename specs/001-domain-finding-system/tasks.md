@@ -1,0 +1,300 @@
+# Tasks: Domain Finding System
+
+**Input**: Design documents from `/specs/001-domain-finding-system/`
+**Prerequisites**: plan.md (required), research.md, data-model.md, contracts/
+
+## Execution Flow (main)
+```
+1. Load plan.md from feature directory
+   → Extract: TypeScript/Node.js, Next.js 15.5, NextAuth.js, SQLite/Prisma, Redis
+2. Load optional design documents:
+   → data-model.md: User, DomainSession, DomainSuggestion, AvailabilityResult, FoundDomain
+   → contracts/: 6 API specifications for auth, domain, and export endpoints
+   → research.md: Technology decisions and implementation patterns
+3. Generate tasks by category:
+   → Setup: project init, dependencies, database, environment
+   → Tests: contract tests for all 6 API specs, integration tests
+   → Core: Prisma models, auth system, services, API routes
+   → Integration: Database, Redis, OpenAI, domain checking
+   → Polish: unit tests, performance optimization, documentation
+4. Apply task rules:
+   → Different files = mark [P] for parallel
+   → Same file = sequential (no [P])
+   → Tests before implementation (TDD)
+5. Number tasks sequentially (T001, T002...)
+6. Generate dependency graph
+7. Create parallel execution examples
+8. Validate task completeness:
+   → All contracts have tests? ✓
+   → All entities have models? ✓
+   → All endpoints implemented? ✓
+9. Return: SUCCESS (tasks ready for execution)
+```
+
+## Format: `[ID] [P?] Description`
+- **[P]**: Can run in parallel (different files, no dependencies)
+- Include exact file paths in descriptions
+
+## Path Conventions
+- **Web app**: Next.js App Router structure
+- API routes: `app/api/*/route.ts`
+- Components: `app/components/`
+- Database: `prisma/` directory
+- Tests: `__tests__/` directory
+
+## Phase 3.1: Setup & Infrastructure
+
+- [ ] T001 Initialize Next.js project dependencies and TypeScript configuration in package.json
+- [ ] T002 [P] Create environment configuration file .env.local with database, auth, and API keys
+- [ ] T003 [P] Install and configure ESLint with Next.js rules in eslint.config.mjs
+- [ ] T004 [P] Install and configure Prettier for code formatting in .prettierrc
+- [ ] T005 Initialize SQLite database with Prisma ORM in prisma/schema.prisma
+- [ ] T006 Configure Prisma datasource for SQLite in prisma/schema.prisma
+- [ ] T007 [P] Set up Redis connection for rate limiting in lib/redis.ts
+- [ ] T008 [P] Configure Jest for unit testing in jest.config.js
+- [ ] T009 [P] Configure Playwright for E2E testing in playwright.config.ts
+- [ ] T010 [P] Install shadcn/ui and configure with New York style in components.json
+
+## Phase 3.2: Database Schema & Migrations
+
+- [ ] T011 Create Prisma schema for User entity with auth fields in prisma/schema.prisma
+- [ ] T012 Create Prisma schema for DomainSession entity in prisma/schema.prisma
+- [ ] T013 Create Prisma schema for DomainSuggestion entity in prisma/schema.prisma
+- [ ] T014 Create Prisma schema for AvailabilityResult entity in prisma/schema.prisma
+- [ ] T015 Create Prisma schema for FoundDomain entity in prisma/schema.prisma
+- [ ] T016 Run Prisma migration to create database tables: npx prisma migrate dev
+- [ ] T017 [P] Create database seed script for default TLDs in prisma/seed.ts
+- [ ] T018 [P] Create Prisma client singleton in lib/db.ts
+
+## Phase 3.3: Authentication System (Tests First - TDD) ⚠️
+
+### Contract Tests
+- [ ] T019 [P] Write contract tests for POST /api/auth/register in __tests__/api/auth/register.test.ts
+- [ ] T020 [P] Write contract tests for POST /api/auth/login in __tests__/api/auth/login.test.ts
+- [ ] T021 [P] Write contract tests for POST /api/auth/logout in __tests__/api/auth/logout.test.ts
+- [ ] T022 [P] Write contract tests for GET /api/auth/session in __tests__/api/auth/session.test.ts
+
+### Implementation
+- [ ] T023 Configure NextAuth.js with credentials provider in lib/auth.ts
+- [ ] T024 Implement NextAuth.js route handler in app/api/auth/[...nextauth]/route.ts
+- [ ] T025 Implement user registration endpoint in app/api/auth/register/route.ts
+- [ ] T026 Create password hashing utility with bcrypt in lib/password.ts
+- [ ] T027 [P] Create auth middleware for protected routes in middleware.ts
+- [ ] T028 [P] Create useAuth hook for client-side auth in hooks/useAuth.ts
+
+## Phase 3.4: Authentication UI Components
+
+- [ ] T029 [P] Create login form component in app/components/auth/login-form.tsx
+- [ ] T030 [P] Create registration form component in app/components/auth/register-form.tsx
+- [ ] T031 [P] Create login page in app/(auth)/login/page.tsx
+- [ ] T032 [P] Create registration page in app/(auth)/register/page.tsx
+- [ ] T033 [P] Create auth layout wrapper in app/(auth)/layout.tsx
+- [ ] T034 [P] Write component tests for login form in __tests__/components/auth/login-form.test.tsx
+- [ ] T035 [P] Write component tests for registration form in __tests__/components/auth/register-form.test.tsx
+
+## Phase 3.5: Domain Generation System (Tests First - TDD) ⚠️
+
+### Contract Tests
+- [ ] T036 [P] Write contract tests for POST /api/session in __tests__/api/session.test.ts
+- [ ] T037 [P] Write contract tests for POST /api/generate (SSE) in __tests__/api/generate.test.ts
+- [ ] T038 [P] Write contract tests for POST /api/check-availability (SSE) in __tests__/api/check-availability.test.ts
+- [ ] T039 [P] Write contract tests for GET /api/session/{id} in __tests__/api/session-get.test.ts
+- [ ] T040 [P] Write contract tests for GET /api/history in __tests__/api/history.test.ts
+
+### Core Services
+- [ ] T041 Create OpenAI integration service in lib/domain-generator.ts
+- [ ] T042 Create domain availability checker service in lib/availability-checker.ts
+- [ ] T043 Create domain validation utilities in lib/domain-validator.ts
+- [ ] T044 [P] Create rate limiting service with Redis in lib/rate-limiter.ts
+- [ ] T045 [P] Create SSE streaming utilities in lib/sse-stream.ts
+
+### API Implementation
+- [ ] T046 Implement POST /api/session endpoint in app/api/session/route.ts
+- [ ] T047 Implement POST /api/generate SSE endpoint in app/api/generate/route.ts
+- [ ] T048 Implement POST /api/check-availability SSE endpoint in app/api/check-availability/route.ts
+- [ ] T049 Implement GET /api/session/[id] endpoint in app/api/session/[id]/route.ts
+- [ ] T050 Implement GET /api/history endpoint in app/api/history/route.ts
+
+## Phase 3.6: Domain Search UI Components
+
+- [ ] T051 [P] Create domain search form component in app/components/domain/search-form.tsx
+- [ ] T052 [P] Create TLD selector component in app/components/domain/tld-selector.tsx
+- [ ] T053 [P] Create results streaming component in app/components/domain/results-stream.tsx
+- [ ] T054 [P] Create domain result card component in app/components/domain/domain-card.tsx
+- [ ] T055 [P] Create progress indicator component in app/components/domain/progress-bar.tsx
+- [ ] T056 [P] Write component tests for search form in __tests__/components/domain/search-form.test.tsx
+- [ ] T057 [P] Write component tests for results display in __tests__/components/domain/results-stream.test.tsx
+
+## Phase 3.7: Export System (Tests First - TDD) ⚠️
+
+### Contract Tests
+- [ ] T058 [P] Write contract tests for POST /api/export in __tests__/api/export.test.ts
+- [ ] T059 [P] Write contract tests for POST /api/export/bulk in __tests__/api/export-bulk.test.ts
+
+### Implementation
+- [ ] T060 Create CSV export formatter in lib/export/csv-formatter.ts
+- [ ] T061 Create JSON export formatter in lib/export/json-formatter.ts
+- [ ] T062 Create clipboard export formatter in lib/export/clipboard-formatter.ts
+- [ ] T063 Implement POST /api/export endpoint in app/api/export/route.ts
+- [ ] T064 Implement POST /api/export/bulk endpoint in app/api/export/bulk/route.ts
+- [ ] T065 [P] Create export controls component in app/components/domain/export-controls.tsx
+- [ ] T066 [P] Write tests for export functionality in __tests__/lib/export/
+
+## Phase 3.8: Dashboard & History
+
+- [ ] T067 Create dashboard page layout in app/dashboard/page.tsx
+- [ ] T068 Create session history page in app/dashboard/history/page.tsx
+- [ ] T069 [P] Create session list component in app/components/dashboard/session-list.tsx
+- [ ] T070 [P] Create session details component in app/components/dashboard/session-details.tsx
+- [ ] T071 [P] Create dashboard statistics component in app/components/dashboard/stats.tsx
+- [ ] T072 [P] Implement protected route wrapper for dashboard in app/dashboard/layout.tsx
+
+## Phase 3.9: Integration & Polish
+
+### Integration Tests
+- [ ] T073 [P] Write E2E test for complete user registration flow in __tests__/e2e/auth.spec.ts
+- [ ] T074 [P] Write E2E test for domain search flow in __tests__/e2e/domain-search.spec.ts
+- [ ] T075 [P] Write E2E test for export functionality in __tests__/e2e/export.spec.ts
+- [ ] T076 [P] Write integration test for rate limiting in __tests__/integration/rate-limit.test.ts
+- [ ] T077 [P] Write integration test for infinite retry policy in __tests__/integration/retry.test.ts
+
+### Performance & Optimization
+- [ ] T078 [P] Configure SQLite WAL mode for better concurrency in lib/db.ts
+- [ ] T079 [P] Add caching layer for domain availability checks in lib/cache.ts
+- [ ] T080 [P] Optimize SSE streaming for large result sets in lib/sse-stream.ts
+- [ ] T081 [P] Implement error boundary components in app/components/error-boundary.tsx
+- [ ] T082 [P] Add loading skeletons for async components in app/components/ui/skeleton.tsx
+
+### Security & Validation
+- [ ] T083 [P] Add CSRF protection to all forms
+- [ ] T084 [P] Implement input sanitization for domain names in lib/sanitizer.ts
+- [ ] T085 [P] Add security headers middleware in middleware.ts
+- [ ] T086 [P] Implement session timeout handling in lib/auth.ts
+
+### Documentation
+- [ ] T087 [P] Create API documentation in docs/api.md
+- [ ] T088 [P] Update README.md with setup instructions
+- [ ] T089 [P] Create deployment guide in docs/deployment.md
+- [ ] T090 [P] Generate TypeScript type definitions for API responses
+
+## Phase 4: Validation & Deployment Prep
+
+- [ ] T091 Run full test suite: npm test && npm run test:e2e
+- [ ] T092 Run security audit: npm audit
+- [ ] T093 Run lighthouse performance audit
+- [ ] T094 Validate WCAG 2.1 AA compliance
+- [ ] T095 Create production build: npm run build
+- [ ] T096 Create Docker configuration in Dockerfile
+- [ ] T097 Create docker-compose.yml for local development
+- [ ] T098 Set up CI/CD pipeline configuration
+- [ ] T099 Create production environment variables template
+- [ ] T100 Final manual testing of all user flows
+
+## Parallel Execution Examples
+
+### Group 1: Initial Setup (can run together)
+```bash
+# Run these tasks in parallel
+T002 [P] Create environment configuration
+T003 [P] Configure ESLint
+T004 [P] Configure Prettier
+T007 [P] Set up Redis connection
+T008 [P] Configure Jest
+T009 [P] Configure Playwright
+T010 [P] Install shadcn/ui
+```
+
+### Group 2: Contract Tests (all independent)
+```bash
+# Authentication contract tests
+T019 [P] Register endpoint tests
+T020 [P] Login endpoint tests
+T021 [P] Logout endpoint tests
+T022 [P] Session endpoint tests
+
+# Domain API contract tests
+T036 [P] Session creation tests
+T037 [P] Generate endpoint tests
+T038 [P] Availability tests
+T039 [P] Session retrieval tests
+T040 [P] History endpoint tests
+
+# Export contract tests
+T058 [P] Export endpoint tests
+T059 [P] Bulk export tests
+```
+
+### Group 3: UI Components (independent files)
+```bash
+# Auth components
+T029 [P] Login form component
+T030 [P] Registration form component
+T031 [P] Login page
+T032 [P] Registration page
+T033 [P] Auth layout
+
+# Domain components
+T051 [P] Search form component
+T052 [P] TLD selector
+T053 [P] Results streaming
+T054 [P] Domain card
+T055 [P] Progress indicator
+```
+
+### Group 4: Final Testing & Docs
+```bash
+# E2E tests
+T073 [P] Auth flow E2E
+T074 [P] Domain search E2E
+T075 [P] Export E2E
+T076 [P] Rate limit integration
+T077 [P] Retry policy test
+
+# Documentation
+T087 [P] API documentation
+T088 [P] README update
+T089 [P] Deployment guide
+T090 [P] TypeScript definitions
+```
+
+## Dependencies Graph
+
+```
+Setup (T001-T010)
+    ↓
+Database (T011-T018)
+    ↓
+Auth Tests (T019-T022) → Auth Implementation (T023-T028) → Auth UI (T029-T035)
+    ↓
+Domain Tests (T036-T040) → Domain Services (T041-T045) → Domain API (T046-T050) → Domain UI (T051-T057)
+    ↓
+Export Tests (T058-T059) → Export Implementation (T060-T066)
+    ↓
+Dashboard (T067-T072)
+    ↓
+Integration & Polish (T073-T090)
+    ↓
+Validation & Deployment (T091-T100)
+```
+
+## Estimated Completion Time
+
+- **Setup & Infrastructure**: 2-3 hours
+- **Database & Auth**: 4-5 hours
+- **Domain System**: 6-8 hours
+- **Export & Dashboard**: 3-4 hours
+- **Testing & Polish**: 4-5 hours
+- **Total**: ~20-25 hours
+
+## Success Metrics
+
+- [ ] All 100 tasks completed
+- [ ] Test coverage >70% for business logic
+- [ ] Test coverage >90% for API handlers
+- [ ] All E2E tests passing
+- [ ] Performance: <500ms API response, <2s page load
+- [ ] Security: All inputs validated, auth working
+- [ ] Accessibility: WCAG 2.1 AA compliant
+
+---
+*Generated from design documents in `/specs/001-domain-finding-system/`*

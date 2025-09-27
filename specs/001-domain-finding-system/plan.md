@@ -31,58 +31,27 @@
 - Phase 3-4: Implementation execution (manual or via tools)
 
 ## Summary
-AI-powered domain name generation system with user authentication that creates creative suggestions based on descriptions, checks real-time availability across selected TLDs, streams results, and permanently saves to user history. Uses Next.js 15 with email/password auth, configurable rate limiting, and multiple export formats.
+AI-powered domain name generation system with real-time availability checking, permanent history storage, and multi-format export capabilities. Using SQLite for simple, portable data persistence per user preference.
 
 ## Technical Context
-**Language/Version**: TypeScript 5.x / Node.js 20+
-**Primary Dependencies**: Next.js 15.5, React 19.1, NextAuth.js, OpenAI API, WHOIS/DNS APIs
-**Storage**: PostgreSQL with Prisma ORM for user accounts and permanent history
-**Testing**: Jest for unit tests, Playwright for E2E, React Testing Library
-**Target Platform**: Web browser (modern Chrome, Firefox, Safari, Edge)
-**Project Type**: web (Next.js fullstack application)
-**Performance Goals**: <500ms domain check response, real-time SSE streaming
-**Constraints**: Configurable rate limits, infinite retry policy, <2s page load on 3G
-**Scale/Scope**: Multi-user authenticated system with permanent storage
+**Language/Version**: TypeScript 5.x with Node.js 20+
+**Primary Dependencies**: Next.js 15.5, NextAuth.js, OpenAI SDK, Prisma ORM
+**Storage**: SQLite with Prisma ORM for user accounts and permanent history
+**Testing**: Jest for unit tests, Playwright for E2E tests
+**Target Platform**: Web application (Next.js App Router)
+**Project Type**: web - Next.js full-stack application
+**Performance Goals**: <500ms API response, <2s page load, real-time streaming
+**Constraints**: Rate limiting per user, infinite retry for domain finding
+**Scale/Scope**: Personal/small team use, ~100 concurrent sessions
 
 ## Constitution Check
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-### I. Component-First Development ✅
-- Login/Register components with clear interfaces
-- Domain search form component
-- Results streaming component
-- TLD selector component
-- Export controls component
-- All using shadcn/ui as foundation
-
-### II. API-Driven Architecture ✅
-- `/api/auth/*` - Authentication endpoints
-- `/api/generate` - Domain generation endpoint
-- `/api/check-availability` - Availability checking
-- `/api/session` - Session management
-- `/api/export` - Export functionality
-- All with RESTful design and rate limiting
-
-### III. Test Coverage Requirements ✅
-- Auth flow integration tests
-- Domain generation integration tests
-- Component tests for all UI elements
-- API endpoint tests with mocks
-- Target: 70% business logic, 90% API handlers
-
-### IV. Performance & User Experience ✅
-- SSE streaming for real-time updates
-- <500ms response with debouncing
-- Progressive enhancement support
-- WCAG 2.1 AA compliance
-- <2s page load on 3G
-
-### V. Security & Data Privacy ✅
-- Password hashing with bcrypt
-- Session tokens with JWT
-- API keys in environment variables
-- Input validation on all forms
-- Rate limiting per user (configurable)
+- [x] **Component-First Development**: All UI as reusable React components
+- [x] **API-Driven Architecture**: RESTful API with SSE for streaming
+- [x] **Test Coverage Requirements**: Contract tests for all endpoints
+- [x] **Performance Standards**: <500ms API, <2s page load targets
+- [x] **Security Requirements**: Password hashing, input validation, HTTPS
 
 ## Project Structure
 
@@ -98,64 +67,43 @@ specs/[###-feature]/
 ```
 
 ### Source Code (repository root)
-<!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
--->
 ```
 app/
-├── (auth)/
-│   ├── login/
-│   │   └── page.tsx
-│   ├── register/
-│   │   └── page.tsx
-│   └── layout.tsx
 ├── api/
-│   ├── auth/
-│   │   ├── login/route.ts
-│   │   ├── register/route.ts
-│   │   └── logout/route.ts
-│   ├── generate/route.ts
-│   ├── check-availability/route.ts
-│   ├── session/route.ts
-│   └── export/route.ts
-├── dashboard/
-│   ├── page.tsx
-│   └── history/page.tsx
+│   ├── auth/           # Authentication endpoints
+│   ├── session/        # Session management
+│   ├── generate/       # Domain generation (SSE)
+│   ├── check-availability/ # Availability checking (SSE)
+│   ├── history/        # User history
+│   └── export/         # Export functionality
 ├── components/
-│   ├── auth/
-│   │   ├── login-form.tsx
-│   │   └── register-form.tsx
-│   ├── domain/
-│   │   ├── search-form.tsx
-│   │   ├── results-stream.tsx
-│   │   ├── tld-selector.tsx
-│   │   └── export-controls.tsx
-│   └── ui/                    # shadcn/ui components
-├── lib/
-│   ├── auth.ts
-│   ├── db.ts                  # Prisma client
-│   ├── domain-generator.ts
-│   ├── availability-checker.ts
-│   ├── rate-limiter.ts
-│   └── utils.ts
-└── page.tsx                    # Landing page
+│   ├── auth/           # Login/register forms
+│   ├── domain/         # Domain search components
+│   └── dashboard/      # Dashboard components
+├── (auth)/             # Auth pages layout
+└── dashboard/          # Protected dashboard
+
+lib/
+├── db.ts               # SQLite/Prisma client
+├── auth.ts             # NextAuth configuration
+├── domain-generator.ts # OpenAI integration
+└── availability-checker.ts # Domain checking
 
 prisma/
-├── schema.prisma
-└── migrations/
+├── schema.prisma       # SQLite schema definition
+├── dev.db             # SQLite database file
+└── migrations/        # Database migrations
 
 __tests__/
-├── api/
-├── components/
-└── integration/
+├── api/               # API contract tests
+├── components/        # Component tests
+├── integration/       # Integration tests
+└── e2e/              # End-to-end tests
 ```
 
-**Structure Decision**: Next.js 15 App Router with dedicated auth routes, API endpoints for all backend operations, and Prisma for PostgreSQL database management. Components organized by feature with shadcn/ui for base UI elements.
+**Structure Decision**: Next.js App Router structure with API routes, React components, and SQLite database via Prisma. The SQLite database file lives in the prisma directory for easy backup and portability.
 
-## Phase 0: Outline & Research ✅
+## Phase 0: Outline & Research
 1. **Extract unknowns from Technical Context** above:
    - For each NEEDS CLARIFICATION → research task
    - For each dependency → best practices task
@@ -174,10 +122,10 @@ __tests__/
    - Rationale: [why chosen]
    - Alternatives considered: [what else evaluated]
 
-**Output**: research.md with all NEEDS CLARIFICATION resolved ✅
+**Output**: research.md with all NEEDS CLARIFICATION resolved
 
-## Phase 1: Design & Contracts ✅
-*Prerequisites: research.md complete ✅*
+## Phase 1: Design & Contracts
+*Prerequisites: research.md complete*
 
 1. **Extract entities from feature spec** → `data-model.md`:
    - Entity name, fields, relationships
@@ -207,9 +155,9 @@ __tests__/
    - Keep under 150 lines for token efficiency
    - Output to repository root
 
-**Output**: data-model.md ✅, /contracts/* ✅, quickstart.md ✅, CLAUDE.md ✅
+**Output**: data-model.md, /contracts/*, failing tests, quickstart.md, agent-specific file
 
-## Phase 2: Task Planning Approach ✅
+## Phase 2: Task Planning Approach
 *This section describes what the /tasks command will do - DO NOT execute during /plan*
 
 **Task Generation Strategy**:
@@ -225,7 +173,7 @@ __tests__/
 - Dependency order: Models before services before UI
 - Mark [P] for parallel execution (independent files)
 
-**Estimated Output**: 40-50 numbered, ordered tasks in tasks.md (including auth, database, API endpoints)
+**Estimated Output**: 25-30 numbered, ordered tasks in tasks.md
 
 **IMPORTANT**: This phase is executed by the /tasks command, NOT by /plan
 
@@ -252,15 +200,15 @@ __tests__/
 - [x] Phase 0: Research complete (/plan command)
 - [x] Phase 1: Design complete (/plan command)
 - [x] Phase 2: Task planning complete (/plan command - describe approach only)
-- [ ] Phase 3: Tasks generated (/tasks command)
+- [x] Phase 3: Tasks generated (/tasks command)
 - [ ] Phase 4: Implementation complete
 - [ ] Phase 5: Validation passed
 
 **Gate Status**:
 - [x] Initial Constitution Check: PASS
 - [x] Post-Design Constitution Check: PASS
-- [x] All NEEDS CLARIFICATION resolved (via /clarify)
-- [x] Complexity deviations documented (none required)
+- [x] All NEEDS CLARIFICATION resolved
+- [x] Complexity deviations documented
 
 ---
-*Based on Constitution v1.0.0 - See `.specify/memory/constitution.md`*
+*Based on Constitution v2.1.1 - See `/memory/constitution.md`*

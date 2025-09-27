@@ -301,29 +301,35 @@ erDiagram
 
 ## Indexes
 
-### Database Indexes
+### Database Indexes (SQLite)
 ```sql
 -- User indexes
-CREATE UNIQUE INDEX idx_user_email ON users(email);
-CREATE INDEX idx_user_created ON users(created_at);
+CREATE UNIQUE INDEX idx_user_email ON User(email);
+CREATE INDEX idx_user_created ON User(createdAt);
 
 -- Session indexes
-CREATE INDEX idx_session_user ON domain_sessions(user_id);
-CREATE INDEX idx_session_status ON domain_sessions(status);
-CREATE INDEX idx_session_created ON domain_sessions(created_at);
+CREATE INDEX idx_session_user ON DomainSession(userId);
+CREATE INDEX idx_session_status ON DomainSession(status);
+CREATE INDEX idx_session_created ON DomainSession(createdAt);
 
 -- Suggestion indexes
-CREATE INDEX idx_suggestion_session ON domain_suggestions(session_id);
-CREATE INDEX idx_suggestion_name ON domain_suggestions(base_name);
+CREATE INDEX idx_suggestion_session ON DomainSuggestion(sessionId);
+CREATE INDEX idx_suggestion_name ON DomainSuggestion(baseName);
 
 -- Availability indexes
-CREATE INDEX idx_availability_suggestion ON availability_results(suggestion_id);
-CREATE INDEX idx_availability_domain ON availability_results(full_domain);
+CREATE INDEX idx_availability_suggestion ON AvailabilityResult(suggestionId);
+CREATE INDEX idx_availability_domain ON AvailabilityResult(fullDomain);
 
 -- Found domain indexes
-CREATE INDEX idx_found_session ON found_domains(session_id);
-CREATE INDEX idx_found_selected ON found_domains(selected);
+CREATE INDEX idx_found_session ON FoundDomain(sessionId);
+CREATE INDEX idx_found_selected ON FoundDomain(selected);
 ```
+
+### SQLite-Specific Considerations
+- **Concurrent Writes**: SQLite handles one write at a time. For personal use, this is rarely an issue.
+- **JSON Storage**: Complex objects stored as JSON strings, parsed at application level
+- **File-Based**: Database is a single file (prisma/dev.db), making backups simple
+- **WAL Mode**: Enable Write-Ahead Logging for better concurrency with multiple readers
 
 ## Default Data
 

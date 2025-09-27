@@ -14,11 +14,8 @@ Complete domain finding system with user authentication, AI-powered generation, 
    # Install dependencies
    npm install
 
-   # Set up PostgreSQL database
-   createdb domainname_finder
-
-   # Run database migrations
-   npx prisma migrate dev
+   # Initialize SQLite database (no server required!)
+   npx prisma migrate dev --name init
 
    # Set up environment variables
    cp .env.example .env.local
@@ -26,8 +23,8 @@ Complete domain finding system with user authentication, AI-powered generation, 
 
 2. **Required Environment Variables**
    ```env
-   # Database
-   DATABASE_URL="postgresql://user:password@localhost:5432/domainname_finder"
+   # Database (SQLite - no server configuration needed)
+   DATABASE_URL="file:./prisma/dev.db"
 
    # Authentication
    NEXTAUTH_SECRET="your-secret-key-min-32-chars"
@@ -341,14 +338,17 @@ k6 run tests/load/domain-generation.js
 
 ### Database Connection Issues
 ```bash
-# Check PostgreSQL running
-pg_isready
+# Check if SQLite database exists
+ls -la prisma/dev.db
 
-# Test connection
-psql $DATABASE_URL -c "SELECT 1"
+# Test connection with Prisma
+npx prisma db pull
 
-# Reset database
+# Reset database (creates new SQLite file)
 npx prisma migrate reset
+
+# Backup database
+cp prisma/dev.db prisma/backup-$(date +%Y%m%d).db
 ```
 
 ### OpenAI API Errors

@@ -10,6 +10,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run start` - Start production server
 - `npm run lint` - Run ESLint to check code quality
 
+### Database (SQLite with Prisma)
+- `npx prisma init --datasource-provider sqlite` - Initialize Prisma with SQLite
+- `npx prisma migrate dev` - Create and run database migrations
+- `npx prisma studio` - Open Prisma Studio to browse database
+- `npx prisma db push` - Push schema changes without migrations (dev only)
+- `npx prisma generate` - Generate Prisma client
+
 ### Component Installation (shadcn/ui)
 - `npx shadcn@latest add <component>` - Add shadcn/ui components (configured for New York style)
 
@@ -46,8 +53,15 @@ This is a Next.js 15 application using the App Router architecture with TypeScri
 
 ## Development Notes
 
-The project is currently a fresh Next.js template. When implementing domain name finding functionality, consider:
+### Database Setup
+- **SQLite Database**: Located at `prisma/dev.db` (file-based, no server required)
+- **Prisma ORM**: Type-safe database access with migrations
+- **First-time setup**: Run `npx prisma migrate dev --name init` to create database
+- **Backup**: Simply copy the `prisma/dev.db` file to backup
+
+### Domain Finding Implementation
 - API routes should go in `app/api/` directory
 - Server components by default, use `"use client"` directive when needed
 - Turbopack is enabled for faster development iteration
 - ESLint is configured with Next.js best practices
+- SQLite is perfect for personal/small team use (user preference)
